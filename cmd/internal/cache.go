@@ -112,7 +112,7 @@ func (c *Cache) Get(url string) (Response, bool) {
 	return resp, ok
 }
 
-func ClearCache(c *Cache) {
+func (c *Cache) ClearCache() {
 	clear(c.Data)
 	c.Order = nil
 	c.MaxEntries = 0

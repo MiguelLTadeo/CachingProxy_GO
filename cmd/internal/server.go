@@ -14,7 +14,6 @@ func InitServer(port int, origin string, c *Cache) error {
 			//MISS
 			destino := origin + r.URL.RequestURI()
 			req, err := http.NewRequest(r.Method, destino, r.Body)
-			fmt.Println("MISS")
 			if err != nil {
 				panic(err)
 			}
@@ -35,12 +34,20 @@ func InitServer(port int, origin string, c *Cache) error {
 			ResponseJSON(w, *response, "MISS")
 		} else {
 			//HIT
-			fmt.Println("HIT")
 			ResponseJSON(w, resp, "HIT")
 		}
 	})
 
-	return http.ListenAndServe(":"+strconv.Itoa(port), handler) // abre a porta
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("DELETE /__cache", func(w http.ResponseWriter, r *http.Request) {
+		c.ClearCache()
+		fmt.Fprintln(w, "cache limpo")
+	})
+
+	mux.Handle("/", handler)
+
+	return http.ListenAndServe(":"+strconv.Itoa(port), mux) // abre a porta
 }
 
 func ResponseJSON(w http.ResponseWriter, resp Response, xcache string) {
@@ -52,4 +59,19 @@ func ResponseJSON(w http.ResponseWriter, resp Response, xcache string) {
 	w.Header().Set("X-Cache", xcache)
 	w.WriteHeader(resp.StatusCode)
 	w.Write(resp.Body)
+}
+
+func StopServer(port int) error {
+	url := "http://localhost:" + strconv.Itoa(port) + "/__cache"
+
+	req, err := http.NewRequest(http.MethodDelete, url, nil)
+	if err != nil {
+		return err
+	}
+	originResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer originResp.Body.Close()
+	return nil
 }

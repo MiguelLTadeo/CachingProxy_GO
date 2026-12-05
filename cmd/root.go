@@ -30,6 +30,7 @@ to quickly create a Cobra application.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 
 		if clearCache {
+			internal.StopServer(port)
 			return nil
 		} else {
 			if origin == "" {
