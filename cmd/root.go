@@ -17,20 +17,29 @@ var (
 	clearCache bool
 )
 
-// rootCmd represents the base command when called without any subcommands
+// rootCmd é o comando principal: inicia o proxy ou limpa o cache de um proxy em execução
 var rootCmd = &cobra.Command{
 	Use:   "CachingProxy_GO",
-	Short: "A brief description of your application",
-	Long: `A longer description that spans multiple lines and likely contains
-examples and usage of using your application. For example:
+	Short: "Servidor proxy com cache para requisições HTTP",
+	Long: `CachingProxy_GO inicia um servidor proxy que encaminha as requisições
+para um servidor de origem e guarda as respostas em memória.
 
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
+Requisições repetidas para a mesma URL são respondidas direto do cache,
+com o cabeçalho "X-Cache: HIT". Quando a resposta vem da origem, o
+cabeçalho é "X-Cache: MISS". O cache guarda até 100 respostas e descarta
+a menos usada recentemente (LRU) quando enche.
+
+Exemplos:
+  CachingProxy_GO --port 3000 --origin http://dummyjson.com
+  CachingProxy_GO --clear-cache --port 3000`,
+	SilenceUsage: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 
 		if clearCache {
-			internal.StopServer(port)
+			if err := internal.StopServer(port); err != nil {
+				return fmt.Errorf("não foi possível limpar o cache na porta %d: %w", port, err)
+			}
+			fmt.Println("cache limpo")
 			return nil
 		} else {
 			if origin == "" {

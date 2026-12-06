@@ -50,38 +50,13 @@ func (c *Cache) LRU() string {
 }
 
 func (c *Cache) Set(url string, resp *http.Response) *Response {
-	c.Mu.Lock()
-	defer c.Mu.Unlock()
-
-	if _, exists := c.Data[url]; exists {
-		data, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return nil
-		}
-
-		c.Data[url] = Response{
-			Url:        url,
-			Header:     resp.Header,
-			Body:       data,
-			StatusCode: resp.StatusCode,
-			UsedAt:     time.Now(),
-		}
-
-		r := c.Data[url]
-
-		return &r
-	}
-
-	if c.MaxEntries > 0 && len(c.Data) >= c.MaxEntries {
-		c.remove(c.LRU())
-	}
-
+	// lê o corpo antes de travar o cache, para uma origem lenta não bloquear as outras requisições
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil
 	}
 
-	c.Data[url] = Response{
+	r := Response{
 		Url:        url,
 		Header:     resp.Header,
 		Body:       data,
@@ -89,9 +64,18 @@ func (c *Cache) Set(url string, resp *http.Response) *Response {
 		UsedAt:     time.Now(),
 	}
 
-	r := c.Data[url]
+	c.Mu.Lock()
+	defer c.Mu.Unlock()
 
-	c.Order = append(c.Order, url)
+	if _, exists := c.Data[url]; !exists {
+		if c.MaxEntries > 0 && len(c.Data) >= c.MaxEntries {
+			c.remove(c.LRU())
+		}
+		c.Order = append(c.Order, url)
+	}
+
+	c.Data[url] = r
+
 	return &r
 }
 
@@ -113,7 +97,9 @@ func (c *Cache) Get(url string) (Response, bool) {
 }
 
 func (c *Cache) ClearCache() {
+	c.Mu.Lock()
+	defer c.Mu.Unlock()
+
 	clear(c.Data)
 	c.Order = nil
-	c.MaxEntries = 0
 }
