@@ -1,4 +1,5 @@
 https://github.com/MiguelLTadeo/CachingProxy_GO
+
 # CachingProxy_GO
 
 Servidor proxy com cache, escrito em Go. Ele recebe as requisições HTTP, encaminha para um servidor de origem e guarda as respostas em memória. Quando a mesma URL é pedida de novo, a resposta sai direto do cache, sem chamar a origem.
